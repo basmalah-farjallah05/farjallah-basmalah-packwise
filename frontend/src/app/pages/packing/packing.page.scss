@@ -1,0 +1,32 @@
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.head .page-title { margin: 0; }
+.ready { background: #e3f4ea; color: #1f7a52; padding: 8px 14px; border-radius: 12px; font-weight: 700; }
+.sub { margin: 6px 0 18px; }
+.layout { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; }
+.side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 12px; }
+.box { padding: 18px; }
+.center { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.small { font-size: .82rem; }
+.weight-label { margin: 10px 0 0; color: var(--muted); font-size: .85rem; }
+.weight { margin: 4px 0 8px; }
+.bar { width: 100%; height: 8px; border-radius: 8px; background: #ece6d8; overflow: hidden; }
+.bar span { display: block; height: 100%; max-width: 100%; background: var(--green); }
+.bar.over span { background: var(--red); }
+.alert { color: var(--red); font-size: .82rem; margin: 10px 0 0; }
+.tip { background: #fdf6e6; }
+.tip h3 { margin: 0 0 6px; font-size: 1rem; }
+.tip p { margin: 0 0 6px; font-size: .88rem; }
+.tools { display: flex; flex-direction: column; gap: 10px; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: .88rem; }
+.groups { display: flex; flex-direction: column; gap: 14px; }
+.group { padding: 6px 18px 10px; }
+.group header { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px 0; }
+.group h3 { margin: 0; flex: 1; font-size: 1rem; }
+.g-icon { font-size: 1.3rem; }
+.chev { font-size: 1.2rem; color: var(--muted); }
+.backdrop { position: fixed; inset: 0; background: rgba(15,29,58,.45); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.modal { width: 100%; max-width: 440px; padding: 22px; }
+.modal h3 { margin-top: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .side { position: static; } }
