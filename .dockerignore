@@ -1,0 +1,11 @@
+# Fichiers exclus de tout contexte de build Docker
+**/node_modules
+**/dist
+**/.angular
+**/target
+**/.git
+**/*.log
+.env
+rapport
+presentation
+docs
