@@ -1,0 +1,27 @@
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.sidebar { background: linear-gradient(180deg, var(--navy), #142650); color: #fff; display: flex; flex-direction: column; padding: 26px 0 20px; position: sticky; top: 0; height: 100vh; }
+.logo { margin: 0 auto 30px; }
+nav { display: flex; flex-direction: column; gap: 4px; }
+nav a { display: flex; align-items: center; gap: 12px; color: #dfe5f3; text-decoration: none; padding: 12px 24px; font-size: .92rem; border-left: 3px solid transparent; }
+nav a:hover { background: rgba(255, 255, 255, .06); }
+nav a.active { background: #2b4e9b; color: #fff; border-left-color: var(--gold-soft); font-weight: 600; }
+.icon { width: 22px; text-align: center; }
+.logout { margin-top: auto; background: none; border: 0; color: #dfe5f3; padding: 12px 24px; text-align: left; font: inherit; cursor: pointer; }
+.logout:hover { color: var(--gold-soft); }
+.main { min-width: 0; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; gap: 16px; padding: 16px 32px; }
+.search { flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 8px 14px; box-shadow: var(--shadow); }
+.search input { border: 0; outline: none; flex: 1; font: inherit; background: transparent; }
+.avatar { margin-left: auto; width: 42px; height: 42px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; text-decoration: none; font-weight: 700; font-size: .9rem; }
+.content { padding: 8px 32px 40px; max-width: 1200px; width: 100%; }
+.burger, .backdrop { display: none; }
+
+/* Responsive : à partir de 900 px la barre latérale devient un menu glissant */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: 0; top: 0; z-index: 40; width: 250px; transform: translateX(-100%); transition: transform .25s; }
+  .menu-open .sidebar { transform: none; }
+  .menu-open .backdrop { display: block; position: fixed; inset: 0; background: rgba(15, 29, 58, .4); z-index: 30; }
+  .burger { display: block; background: none; border: 0; font-size: 1.5rem; color: var(--navy); cursor: pointer; }
+  .topbar, .content { padding-left: 16px; padding-right: 16px; }
+}
