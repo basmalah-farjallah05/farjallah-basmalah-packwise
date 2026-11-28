@@ -1,0 +1,115 @@
+@if (trip(); as trip) {
+  <div class="head">
+    <h1 class="page-title"><a class="back" routerLink="/voyages" aria-label="Retour">←</a> Détails du voyage</h1>
+    <div class="head-actions">
+      <a class="btn btn-ghost btn-sm" [routerLink]="['/voyages', trip.id, 'modifier']">✎ Modifier</a>
+      <button type="button" class="btn btn-ghost btn-sm danger" (click)="confirmDelete.set(true)">🗑 Supprimer</button>
+    </div>
+  </div>
+
+  <section class="banner card">
+    <app-destination-cover [destination]="trip.destination" class="pic" />
+    <div class="banner-info">
+      <h2>{{ trip.destination.flag }} {{ trip.title }}</h2>
+      <p>🗓 {{ trip.durationDays }} jours • {{ typesLabel(trip) }} • <span class="badge" [class]="'status-' + trip.status">{{ trip.status | tripStatus }}</span></p>
+      <p class="pill">🎒 Ma valise : {{ trip.progress }} %</p>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" [class.active]="tab() === 'checklist'" (click)="tab.set('checklist')">Checklist</button>
+    <button type="button" role="tab" [class.active]="tab() === 'activites'" (click)="tab.set('activites')">Activités</button>
+    <button type="button" role="tab" [class.active]="tab() === 'infos'" (click)="tab.set('infos')">Infos utiles</button>
+  </div>
+
+  @switch (tab()) {
+    @case ('checklist') {
+      <div class="grid">
+        <section class="card box">
+          <h3>Résumé du voyage</h3>
+          <ul class="facts">
+            <li>📍 Destination : {{ trip.destination.name }}{{ trip.destination.name !== trip.destination.country ? ', ' + trip.destination.country : '' }}{{ trip.city ? ' — ' + trip.city : '' }}</li>
+            <li>🧭 Type : {{ typesLabel(trip) }}</li>
+            <li>📅 Période : {{ trip.startDate | date: 'd MMMM y' }} → {{ trip.endDate | date: 'd MMMM y' }}</li>
+            <li>🕑 Durée : {{ trip.durationDays }} jours</li>
+            <li>🥾 Activités : {{ activityNames(trip) }}</li>
+            <li>🧳 Bagage : {{ trip.luggageType === 'CABINE' ? 'Cabine' : 'Soute' }} ({{ trip.maxWeightKg }} kg max)</li>
+            @if (trip.notes) { <li>📝 {{ trip.notes }}</li> }
+          </ul>
+        </section>
+        <section class="card box">
+          <h3>Ma valise</h3>
+          @if (trip.status === 'BROUILLON' || trip.itemCount === 0) {
+            <p class="muted">Ce voyage est un brouillon : la valise n'a pas encore été générée.</p>
+            <button type="button" class="btn btn-primary" [disabled]="generating()" (click)="generate()">Générer ma valise ✨</button>
+          } @else {
+            <p>{{ trip.packedCount }} / {{ trip.itemCount }} objets rangés · {{ trip.totalWeightGrams | weight }} / {{ trip.maxWeightKg }} kg</p>
+            <div class="bar"><span [style.width.%]="trip.progress"></span></div>
+            @if (trip.missingCount) { <p class="warn">{{ trip.missingCount }} objet(s) manquant(s) : des alternatives peuvent être proposées.</p> }
+            <a class="btn btn-gold" [routerLink]="['/voyages', trip.id, 'valise']">Voir la valise →</a>
+          }
+        </section>
+        <section class="card box">
+          <h3>Informations utiles</h3>
+          <ul class="facts">
+            <li>🌡 Climat attendu : {{ trip.climate.summary }}</li>
+            <li>🔌 Prises : {{ trip.destination.plugType }}</li>
+            <li>💡 {{ trip.destination.tips }}</li>
+          </ul>
+          <button type="button" class="btn btn-gold btn-sm" (click)="tab.set('infos')">Consulter le guide →</button>
+        </section>
+      </div>
+    }
+    @case ('activites') {
+      <div class="activities">
+        @for (a of trip.activities; track a.id) {
+          <div class="card activity"><span>{{ a.icon }}</span><strong>{{ a.name }}</strong></div>
+        }
+      </div>
+      @if (advice(); as adv) {
+        <p class="muted">Agent Skills activés pour ce voyage : <strong>{{ adv.skills.join(', ') }}</strong></p>
+      }
+    }
+    @case ('infos') {
+      <section class="card box climate">
+        <h3>Climat pendant le voyage</h3>
+        <p class="big">🌡 {{ trip.climate.avgLow | number: '1.0-0' }} à {{ trip.climate.avgHigh | number: '1.0-0' }} °C
+          · 🌧 {{ trip.climate.rainyDays | number: '1.0-0' }} jour(s) de pluie probable(s)</p>
+        <div class="conditions">
+          @for (c of trip.climate.conditions; track c) { <span class="chip">{{ conditionLabels[c] ?? c }}</span> }
+        </div>
+        <p class="muted small">Source : {{ trip.climate.source }}. Ces conditions choisissent les vêtements et équipements de la valise.</p>
+        <app-climate-chart [destination]="trip.destination" [activeMonths]="tripMonths(trip)" />
+      </section>
+      @if (advice(); as adv) {
+        <section class="card box">
+          <h3>Conseils de voyage</h3>
+          <p class="mode" [class.llm]="adv.mode === 'LLM'">{{ adv.mode === 'LLM' ? '🤖 Synthèse IA' : '📚 Mode local' }} — {{ adv.notice }}</p>
+          @if (adv.summary) { <div class="summary">{{ adv.summary }}</div> }
+          <ul class="tips">
+            @for (tip of adv.tips; track $index) { <li>{{ tip }}</li> }
+          </ul>
+        </section>
+        <section class="card box">
+          <h3>Sources documentaires retrouvées (RAG)</h3>
+          @for (s of adv.sources; track $index) {
+            <article class="source">
+              <header><strong>{{ s.section }}</strong> <span class="muted">{{ s.document }} · score {{ s.score }}</span></header>
+              <p>{{ s.excerpt }}</p>
+            </article>
+          } @empty {
+            <p class="muted">Aucun document pertinent pour ce voyage.</p>
+          }
+        </section>
+      } @else {
+        <p class="spinner">Chargement des conseils…</p>
+      }
+    }
+  }
+
+  <app-confirm-dialog [open]="confirmDelete()" title="Supprimer ce voyage ?"
+                      message="Le voyage et tous les objets de sa valise seront définitivement supprimés."
+                      (confirm)="remove()" (cancel)="confirmDelete.set(false)" />
+} @else {
+  <p class="spinner">Chargement…</p>
+}
