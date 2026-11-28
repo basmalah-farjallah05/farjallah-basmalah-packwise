@@ -1,0 +1,74 @@
+<div class="auth">
+  <section class="visual">
+    <app-landscape theme="night" class="bg" />
+    <app-logo size="large" [slogan]="true" class="brand" />
+    <svg class="plane" viewBox="0 0 200 80" aria-hidden="true">
+      <path d="M10 50 L150 30 Q185 26 190 34 Q186 42 150 44 L80 52 L60 74 L48 74 L58 54 L22 58 L14 66 L6 66 L12 54 Z" fill="#0b1630" />
+    </svg>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" [class.active]="tab() === 'login'" (click)="switchTab('login')">Connexion</button>
+      <button type="button" role="tab" [class.active]="tab() === 'register'" (click)="switchTab('register')">Inscription</button>
+    </div>
+
+    @if (serverError()) {
+      <div class="form-error" role="alert">{{ serverError() }}</div>
+    }
+
+    @if (tab() === 'login') {
+      <h1>Bon retour ! 👋</h1>
+      <p class="muted">Connectez-vous pour accéder à votre assistant de voyage intelligent.</p>
+      <form [formGroup]="loginForm" (ngSubmit)="login()" novalidate>
+        <div class="field">
+          <div class="input-icon"><span>✉️</span>
+            <input class="input" type="email" formControlName="email" placeholder="Email" autocomplete="email" [class.invalid]="invalid(loginForm, 'email')" />
+          </div>
+          @if (invalid(loginForm, 'email')) { <span class="error">Saisissez un email valide.</span> }
+        </div>
+        <div class="field">
+          <div class="input-icon"><span>🔒</span>
+            <input class="input" [type]="showPassword() ? 'text' : 'password'" formControlName="password" placeholder="Mot de passe" autocomplete="current-password" [class.invalid]="invalid(loginForm, 'password')" />
+            <button type="button" class="eye" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">👁</button>
+          </div>
+          @if (invalid(loginForm, 'password')) { <span class="error">Le mot de passe est obligatoire.</span> }
+        </div>
+        <label class="remember"><input type="checkbox" formControlName="remember" /> Se souvenir de moi</label>
+        <button class="btn btn-primary full" type="submit" [disabled]="loading()">{{ loading() ? 'Connexion…' : 'Se connecter →' }}</button>
+      </form>
+      <p class="switch">Pas encore de compte ? <button type="button" (click)="switchTab('register')">S'inscrire</button></p>
+      <p class="demo">Compte de démonstration : <code>demo&#64;packwise.fr</code> / <code>Demo1234!</code></p>
+    } @else {
+      <h1>Créer un compte ✨</h1>
+      <p class="muted">Quelques secondes suffisent pour préparer votre premier voyage.</p>
+      <form [formGroup]="registerForm" (ngSubmit)="register()" novalidate>
+        <div class="field">
+          <label for="name">Nom</label>
+          <input id="name" class="input" formControlName="name" autocomplete="name" [class.invalid]="invalid(registerForm, 'name')" />
+          @if (invalid(registerForm, 'name')) { <span class="error">Le nom est obligatoire.</span> }
+        </div>
+        <div class="field">
+          <label for="r-email">Email</label>
+          <input id="r-email" class="input" type="email" formControlName="email" autocomplete="email" [class.invalid]="invalid(registerForm, 'email')" />
+          @if (invalid(registerForm, 'email')) { <span class="error">Saisissez un email valide.</span> }
+        </div>
+        <div class="field">
+          <label for="r-password">Mot de passe</label>
+          <input id="r-password" class="input" type="password" formControlName="password" autocomplete="new-password" [class.invalid]="invalid(registerForm, 'password')" />
+          @if (invalid(registerForm, 'password')) { <span class="error">8 caractères minimum.</span> }
+        </div>
+        <div class="field">
+          <label for="r-confirm">Confirmation du mot de passe</label>
+          <input id="r-confirm" class="input" type="password" formControlName="confirmPassword" autocomplete="new-password"
+                 [class.invalid]="registerForm.hasError('mismatch') && registerForm.get('confirmPassword')!.touched" />
+          @if (registerForm.hasError('mismatch') && registerForm.get('confirmPassword')!.touched) {
+            <span class="error">Les mots de passe ne correspondent pas.</span>
+          }
+        </div>
+        <button class="btn btn-primary full" type="submit" [disabled]="loading()">{{ loading() ? 'Création…' : 'Créer mon compte →' }}</button>
+      </form>
+      <p class="switch">Déjà inscrit ? <button type="button" (click)="switchTab('login')">Se connecter</button></p>
+    }
+  </section>
+</div>
