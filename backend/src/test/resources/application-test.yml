@@ -1,0 +1,27 @@
+# Profil "test" : surcharge la configuration principale (base H2 en mémoire, mode PostgreSQL).
+spring:
+  datasource:
+    url: jdbc:h2:mem:packwise;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+jwt:
+  secret: secret-de-test-suffisamment-long-pour-hs256
+  expiration-minutes: 60
+app:
+  demo-data: false
+  cors:
+    allowed-origins: http://localhost:4200
+llm:
+  api-key:
+  model: claude-opus-5-5
+packwise:
+  climate:
+    live-enabled: false
+  photos:
+    enabled: false
