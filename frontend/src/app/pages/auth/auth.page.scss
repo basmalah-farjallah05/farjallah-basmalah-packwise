@@ -1,0 +1,26 @@
+.auth { background: #fff; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
+.visual { position: relative; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
+.bg { position: absolute; inset: 0; }
+.brand { position: relative; margin-top: 14vh; }
+.plane { position: absolute; right: -10px; top: 42%; width: 46%; transform: rotate(-14deg); opacity: .92; }
+.panel { background: #fff; padding: 8vh 9% 40px; display: flex; flex-direction: column; justify-content: center; max-width: 560px; width: 100%; justify-self: center; }
+.tabs { display: flex; gap: 10px; border-bottom: 1px solid #ece6d8; margin-bottom: 26px; }
+.tabs button { flex: 1; background: none; border: 0; padding: 12px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+.tabs button.active { color: var(--navy); border-bottom-color: var(--navy); }
+h1 { margin: 0 0 6px; font-size: 1.8rem; }
+.muted { margin: 0 0 24px; }
+.input-icon { position: relative; display: flex; align-items: center; }
+.input-icon > span { position: absolute; left: 12px; font-size: .9rem; }
+.input-icon .input { padding-left: 38px; }
+.eye { position: absolute; right: 8px; background: none; border: 0; cursor: pointer; }
+.remember { display: flex; gap: 8px; align-items: center; font-size: .85rem; margin: 4px 0 18px; }
+.full { width: 100%; padding: 14px; }
+.switch { text-align: center; font-size: .88rem; margin-top: 22px; }
+.switch button { background: none; border: 0; color: var(--navy); font-weight: 700; cursor: pointer; text-decoration: underline; font: inherit; }
+.demo { text-align: center; font-size: .78rem; color: var(--muted); }
+@media (max-width: 860px) {
+  .auth { grid-template-columns: 1fr; }
+  .visual { min-height: 260px; }
+  .brand { margin-top: 30px; }
+  .panel { padding: 30px 20px; }
+}

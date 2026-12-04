@@ -1,0 +1,126 @@
+@if (store.trip(); as trip) {
+  <div class="head">
+    <h1 class="page-title"><a class="back" [routerLink]="['/voyages', trip.id]" aria-label="Retour">←</a> Ma valise intelligente</h1>
+    @if (store.ready()) { <span class="ready">✅ Prêt à partir ! 🎉</span> }
+  </div>
+  <p class="muted sub">{{ trip.destination.flag }} {{ trip.title }} · {{ trip.durationDays }} jours</p>
+
+  <div class="layout">
+    <aside class="side">
+      <section class="card box center">
+        <app-progress-ring [percent]="store.progress()" />
+        <p class="muted small">{{ store.packedCount() }} / {{ store.total() }} objets rangés</p>
+        <p class="weight-label">Poids estimé</p>
+        <p class="weight"><strong>{{ store.totalWeight() | weight }}</strong> / {{ trip.maxWeightKg }} kg</p>
+        <div class="bar" [class.over]="store.overweight()">
+          <span [style.width.%]="store.maxWeight() ? (store.totalWeight() * 100) / store.maxWeight() : 0"></span>
+        </div>
+        @if (store.overweight()) {
+          <p class="alert" role="alert">⚠️ Poids maximum dépassé : retirez des objets ou passez en soute.</p>
+        }
+      </section>
+
+      @if (advice()?.tips?.length) {
+        <section class="card box tip">
+          <h3>💡 Conseil</h3>
+          <p>{{ advice()!.tips[1] ?? advice()!.tips[0] }}</p>
+          <a [routerLink]="['/voyages', trip.id]" class="small">Voir tous les conseils →</a>
+        </section>
+      }
+
+      <section class="card box tools">
+        <button type="button" class="btn btn-primary" (click)="openAdd()">+ Ajouter un objet</button>
+        <label class="toggle">
+          <input type="checkbox" [checked]="store.missingOnly()" (change)="store.missingOnly.set(!store.missingOnly())" />
+          Objets manquants uniquement ({{ store.missingCount() }})
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="regenerate()">↻ Régénérer la valise</button>
+      </section>
+    </aside>
+
+    <div class="groups">
+      @if (store.loading()) {
+        <p class="spinner">Chargement…</p>
+      }
+      <!-- ★ NOTION A2 — Directive de boucle @for avec track
+           @for répète le bloc pour chaque catégorie ; track aide Angular à ne redessiner que ce qui change.
+      -->
+      @for (group of store.groups(); track group.name) {
+        <section class="card group">
+          <header (click)="toggleGroup(group.name)">
+            <span class="g-icon">{{ group.icon }}</span>
+            <h3>{{ group.name }} ({{ group.packed }} / {{ group.items.length }})</h3>
+            <span class="chev">{{ collapsed().has(group.name) ? '›' : '⌄' }}</span>
+          </header>
+          @if (!collapsed().has(group.name)) {
+            @for (item of group.items; track item.id) {
+              <!-- ★ NOTION A1 — Utilisation du composant enfant par la page parente
+                   [item] = liaison d'entrée (@Input) ; (toggle) = écoute d'un @Output, $event = valeur émise.
+              -->
+              <app-item-row [item]="item"
+                            (toggle)="store.togglePacked($event)"
+                            (ownedChange)="setOwned(item, $event)"
+                            (alternatives)="openAlternatives($event)"
+                            (edit)="openEdit($event)"
+                            (remove)="toDelete.set($event)" />
+            }
+          }
+        </section>
+      } @empty {
+        @if (!store.loading()) {
+          <div class="card empty">
+            @if (store.missingOnly()) {
+              <p>Aucun objet manquant. 👍</p>
+            } @else {
+              <p>La valise est vide.</p>
+              <button type="button" class="btn btn-primary" (click)="regenerate()">Générer ma valise ✨</button>
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Formulaire d'ajout / modification -->
+  @if (formOpen()) {
+    <div class="backdrop" (click)="formOpen.set(false)">
+      <form class="card modal" [formGroup]="itemForm" (ngSubmit)="saveItem()" (click)="$event.stopPropagation()" novalidate>
+        <h3>{{ editing() ? 'Modifier l’objet' : 'Ajouter un objet' }}</h3>
+        @if (formError()) { <div class="form-error" role="alert">{{ formError() }}</div> }
+        <div class="field">
+          <label for="i-name">Nom *</label>
+          <input id="i-name" class="input" formControlName="name" [class.invalid]="invalid('name')" />
+          @if (invalid('name')) { <span class="error">Le nom est obligatoire.</span> }
+        </div>
+        <div class="field">
+          <label for="i-cat">Catégorie *</label>
+          <select id="i-cat" class="input" formControlName="categoryId">
+            @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.icon }} {{ c.name }}</option> }
+          </select>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="i-qty">Quantité *</label>
+            <input id="i-qty" type="number" min="1" class="input" formControlName="quantity" [class.invalid]="invalid('quantity')" />
+            @if (invalid('quantity')) { <span class="error">Quantité strictement positive.</span> }
+          </div>
+          <div class="field">
+            <label for="i-w">Poids unitaire (g) *</label>
+            <input id="i-w" type="number" min="0" class="input" formControlName="weightGrams" [class.invalid]="invalid('weightGrams')" />
+            @if (invalid('weightGrams')) { <span class="error">Entre 0 et 30 000 g.</span> }
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" (click)="formOpen.set(false)">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <app-confirm-dialog [open]="!!toDelete()" title="Retirer cet objet ?"
+                      [message]="'« ' + (toDelete()?.name ?? '') + ' » sera retiré de la valise.'"
+                      confirmLabel="Retirer" (confirm)="confirmRemove()" (cancel)="toDelete.set(null)" />
+} @else {
+  <p class="spinner">Chargement…</p>
+}

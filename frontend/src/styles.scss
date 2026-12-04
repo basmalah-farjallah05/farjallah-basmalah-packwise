@@ -1,0 +1,61 @@
+/* =====================================================================
+   PackWise – thème « Premium » : bleu nuit, ivoire, or doux
+   ===================================================================== */
+:root {
+  --navy: #0f1d3a;
+  --navy-2: #1b2d57;
+  --ivory: #fbf8f1;
+  --ivory-2: #f4efe4;
+  --gold: #d9a441;
+  --gold-soft: #f1cf86;
+  --green: #2e9e6a;
+  --red: #c0473b;
+  --text: #24304d;
+  --muted: #6b7385;
+  --radius: 16px;
+  --shadow: 0 6px 24px rgba(15, 29, 58, 0.08);
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: var(--font); background: var(--ivory); color: var(--text); font-size: 15px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { color: var(--navy); }
+a { color: var(--navy); }
+
+.card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* Boutons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; padding: 11px 18px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; transition: filter .15s, transform .1s; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.25); }
+.btn-gold { background: var(--gold-soft); color: var(--navy); }
+.btn-gold:hover { filter: brightness(1.05); }
+.btn-ghost { background: transparent; color: var(--navy); border: 1px solid #d9d2c3; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-sm { padding: 6px 12px; font-size: .82rem; border-radius: 10px; }
+
+/* Formulaires */
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.field label { font-weight: 600; font-size: .88rem; color: var(--navy); }
+.input, select.input, textarea.input { width: 100%; border: 1px solid #ddd6c8; background: #fff; border-radius: 10px; padding: 11px 12px; font: inherit; color: var(--text); }
+.input:focus { outline: 2px solid var(--gold-soft); border-color: var(--gold); }
+.input.invalid { border-color: var(--red); }
+.error { color: var(--red); font-size: .8rem; }
+.hint { color: var(--muted); font-size: .8rem; }
+.form-error { background: #fbe4e1; color: var(--red); padding: 10px 12px; border-radius: 10px; font-size: .88rem; margin-bottom: 12px; }
+
+/* Badges de statut */
+.badge { display: inline-block; padding: 5px 12px; border-radius: 10px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.status-EN_COURS { background: #e3f4ea; color: #1f7a52; }
+.status-PLANIFIE { background: #e5edfb; color: #2f5bb7; }
+.status-BROUILLON { background: #eeeae2; color: #6b6355; }
+.status-TERMINE { background: #f2e9d6; color: #8a6418; }
+
+.page-title { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font-size: 1.5rem; }
+.back { text-decoration: none; font-size: 1.3rem; background: none; border: 0; cursor: pointer; color: var(--navy); }
+.muted { color: var(--muted); }
+.spinner { padding: 40px; text-align: center; color: var(--muted); }
+.empty { text-align: center; padding: 40px 20px; }

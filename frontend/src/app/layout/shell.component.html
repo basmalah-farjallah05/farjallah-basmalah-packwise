@@ -1,0 +1,32 @@
+<div class="layout" [class.menu-open]="menuOpen()">
+  <aside class="sidebar">
+    <app-logo class="logo" />
+    <nav>
+      @for (link of links; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" (click)="menuOpen.set(false)">
+          <span class="icon">{{ link.icon }}</span>{{ link.label }}
+        </a>
+      }
+      <a routerLink="/profil" [queryParams]="{ onglet: 'preferences' }" (click)="menuOpen.set(false)">
+        <span class="icon">⚙️</span>Paramètres
+      </a>
+    </nav>
+    <button type="button" class="logout" (click)="logout()">↪ Déconnexion</button>
+  </aside>
+
+  <div class="backdrop" (click)="menuOpen.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="burger" (click)="menuOpen.set(!menuOpen())" aria-label="Ouvrir le menu">☰</button>
+      <form class="search" (ngSubmit)="onSearch()">
+        <span>🔍</span>
+        <input name="q" [(ngModel)]="search" placeholder="Rechercher un voyage…" aria-label="Rechercher un voyage" />
+      </form>
+      <a routerLink="/profil" class="avatar" [title]="auth.user()?.name">{{ auth.initials() }}</a>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

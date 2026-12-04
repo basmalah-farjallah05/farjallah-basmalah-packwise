@@ -1,0 +1,54 @@
+<h1 class="page-title">Mon profil</h1>
+<div class="card profile">
+  <aside class="side">
+    <div class="avatar">{{ auth.initials() }}</div>
+    <strong>{{ auth.user()?.name }}</strong>
+    <span class="muted small">{{ auth.user()?.email }}</span>
+    <nav>
+      <button type="button" [class.active]="tab() === 'infos'" (click)="tab.set('infos')">👤 Mes informations</button>
+      <button type="button" [class.active]="tab() === 'preferences'" (click)="tab.set('preferences')">⚙️ Mes préférences</button>
+    </nav>
+  </aside>
+
+  <form class="main" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (error()) { <div class="form-error">{{ error() }}</div> }
+    @if (tab() === 'infos') {
+      <h2>Mes informations</h2>
+      <div class="field">
+        <label for="p-name">Nom</label>
+        <input id="p-name" class="input" formControlName="name" [class.invalid]="form.controls.name.invalid && form.controls.name.touched" />
+        @if (form.controls.name.invalid && form.controls.name.touched) { <span class="error">Le nom est obligatoire.</span> }
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input class="input" [value]="auth.user()?.email" disabled />
+        <span class="hint">L'email sert d'identifiant et ne peut pas être modifié.</span>
+      </div>
+    } @else {
+      <h2>Mes préférences de voyage</h2>
+      <p class="muted">Aidez-nous à mieux vous recommander : ces choix pré-remplissent la création de voyage.</p>
+      <div class="field">
+        <label>Types de voyage favoris</label>
+        <app-chip-select [options]="typeOptions" [multiple]="true" [selected]="form.controls.preferredTripTypes.value"
+                         (selectedChange)="form.controls.preferredTripTypes.setValue($event)" />
+      </div>
+      <div class="field">
+        <label>Préférence de bagage</label>
+        <div class="radios">
+          <label><input type="radio" formControlName="luggageType" value="CABINE" /> Cabine</label>
+          <label><input type="radio" formControlName="luggageType" value="SOUTE" /> Soute</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="lang">Langue</label>
+        <select id="lang" class="input lang" formControlName="language">
+          <option value="fr">🇫🇷 Français</option>
+          <option value="en">🇬🇧 English (préférence enregistrée, interface en français)</option>
+        </select>
+      </div>
+    }
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">Sauvegarder les modifications</button>
+  </form>
+
+  <app-landscape theme="mountain" class="pic" />
+</div>

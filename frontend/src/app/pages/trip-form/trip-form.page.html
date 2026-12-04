@@ -1,0 +1,153 @@
+<div class="card wizard">
+  <div class="main">
+    <h1 class="page-title">
+      <button type="button" class="back" (click)="previous()" aria-label="Retour">←</button>
+      {{ isEdit() ? 'Modifier le voyage' : 'Créer un voyage' }}
+    </h1>
+    <p class="muted intro">Renseignez les détails de votre voyage pour obtenir une checklist personnalisée.</p>
+
+    <ol class="stepper">
+      @for (label of steps; track label; let i = $index) {
+        <li [class.active]="step() === i" [class.done]="step() > i">
+          <button type="button" (click)="goTo(i)"><span>{{ i + 1 }}</span>{{ label }}</button>
+        </li>
+      }
+    </ol>
+
+    @if (serverError()) { <div class="form-error" role="alert">{{ serverError() }}</div> }
+
+    <form [formGroup]="form" (ngSubmit)="submit(false)" novalidate>
+      <!-- Étape 1 : destination et période -->
+      @if (step() === 0) {
+        <div formGroupName="destination" class="step">
+          <div class="field">
+            <label for="dest">Destination *</label>
+            <select id="dest" class="input" formControlName="destinationId" [class.invalid]="show(destinationGroup.controls.destinationId)">
+              <option [ngValue]="null" disabled>Choisissez une destination</option>
+              @for (g of destinationGroups(); track g.country) {
+                <optgroup [label]="g.country">
+                  @for (d of g.list; track d.id) {
+                    <option [ngValue]="d.id">{{ d.flag }} {{ d.name }}{{ d.region ? ' – ' + d.region : '' }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+            @if (show(destinationGroup.controls.destinationId)) { <span class="error">La destination est obligatoire.</span> }
+          </div>
+          <div class="field">
+            <label for="city">Ville ou région</label>
+            <input id="city" class="input" formControlName="city" [placeholder]="selectedDestination()?.region ? 'Ex. ' + selectedDestination()!.region.split(' · ')[0] : 'Ex. Kyoto'" />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="start">Date de début *</label>
+              <input id="start" type="date" class="input" formControlName="startDate" [class.invalid]="show(destinationGroup.controls.startDate)" />
+              @if (show(destinationGroup.controls.startDate)) { <span class="error">Date obligatoire.</span> }
+            </div>
+            <div class="field">
+              <label for="end">Date de fin *</label>
+              <input id="end" type="date" class="input" formControlName="endDate"
+                     [class.invalid]="show(destinationGroup.controls.endDate) || destinationGroup.hasError('dateRange')" />
+              @if (show(destinationGroup.controls.endDate)) { <span class="error">Date obligatoire.</span> }
+            </div>
+          </div>
+          @if (destinationGroup.hasError('dateRange')) {
+            <p class="error">La date de fin doit être postérieure ou égale à la date de début.</p>
+          }
+          <div class="field">
+            <label>Durée</label>
+            <div class="readonly">🕑 {{ duration() ? duration() + ' jours' : '—' }}</div>
+          </div>
+          @if (climatePreview(); as c) {
+            <p class="hint climate-hint">🌡 Climat habituel à ces dates : {{ c.low }} à {{ c.high }} °C · 🌧 ≈ {{ c.rain }} jour(s) de pluie</p>
+          }
+        </div>
+      }
+
+      <!-- Étape 2 : type de voyage et activités -->
+      @if (step() === 1) {
+        <div class="step">
+          <div class="field">
+            <label>Type de voyage (plusieurs choix) *</label>
+            <app-chip-select [options]="typeOptions" [multiple]="true" [selected]="activitiesGroup.controls.tripTypes.value"
+                             (selectedChange)="activitiesGroup.controls.tripTypes.setValue($event); activitiesGroup.controls.tripTypes.markAsTouched()" />
+            @if (show(activitiesGroup.controls.tripTypes)) { <span class="error">Choisissez au moins un type de voyage.</span> }
+            <span class="hint">Certains types (Culture, Détente, Famille, Affaires) ajoutent aussi des objets adaptés.</span>
+          </div>
+          <div class="field">
+            <label>Activités prévues (plusieurs choix) *</label>
+            <app-chip-select [options]="activityOptions()" [multiple]="true" [selected]="activitiesGroup.controls.activityIds.value"
+                             (selectedChange)="activitiesGroup.controls.activityIds.setValue($event); activitiesGroup.controls.activityIds.markAsTouched()" />
+            @if (show(activitiesGroup.controls.activityIds)) { <span class="error">Choisissez au moins une activité.</span> }
+            <span class="hint">Chaque activité active un « Agent Skill » qui ajoute l'équipement adapté.</span>
+          </div>
+        </div>
+      }
+
+      <!-- Étape 3 : options du bagage -->
+      @if (step() === 2) {
+        <div formGroupName="options" class="step">
+          <div class="field">
+            <label>Type de bagage</label>
+            <div class="radio-row">
+              <label class="radio"><input type="radio" [checked]="optionsGroup.controls.luggageType.value === 'CABINE'" (change)="setLuggage('CABINE')" name="lug" /> Cabine (10 kg)</label>
+              <label class="radio"><input type="radio" [checked]="optionsGroup.controls.luggageType.value === 'SOUTE'" (change)="setLuggage('SOUTE')" name="lug" /> Soute (23 kg)</label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="max">Poids maximum (kg) *</label>
+            <input id="max" type="number" step="0.5" class="input" formControlName="maxWeightKg" [class.invalid]="show(optionsGroup.controls.maxWeightKg)" />
+            @if (show(optionsGroup.controls.maxWeightKg)) { <span class="error">Entre 1 et 50 kg.</span> }
+          </div>
+          <div class="field">
+            <label for="title">Titre du voyage</label>
+            <input id="title" class="input" formControlName="title" placeholder="Généré automatiquement si vide (ex. Japon – Mars 2027)" />
+          </div>
+          <div class="field">
+            <label for="notes">Notes</label>
+            <textarea id="notes" class="input" rows="3" formControlName="notes"></textarea>
+          </div>
+        </div>
+      }
+
+      <!-- Étape 4 : résumé -->
+      @if (step() === 3) {
+        <div class="step summary">
+          <h3>Résumé</h3>
+          <ul>
+            <li>📍 <strong>Destination :</strong> {{ selectedDestination()?.flag }} {{ selectedDestination()?.name }} {{ destinationGroup.value.city ? '(' + destinationGroup.value.city + ')' : '' }}</li>
+            <li>📅 <strong>Période :</strong> {{ destinationGroup.value.startDate }} → {{ destinationGroup.value.endDate }} ({{ duration() }} jours)</li>
+            @if (climatePreview(); as c) {
+              <li>🌡 <strong>Climat moyen attendu :</strong> {{ c.low }} à {{ c.high }} °C, environ {{ c.rain }} jour(s) de pluie
+                <span class="hint">(normales climatiques ; le serveur utilise les données Open-Meteo réelles s'il a accès à Internet)</span></li>
+            }
+            <li>🧭 <strong>Type :</strong> {{ typeLabel() }}</li>
+            <li>🥾 <strong>Activités :</strong> {{ selectedActivityNames().join(', ') }}</li>
+            <li>🧳 <strong>Bagage :</strong> {{ optionsGroup.value.luggageType === 'CABINE' ? 'Cabine' : 'Soute' }}, {{ optionsGroup.value.maxWeightKg }} kg max</li>
+          </ul>
+          @if (!isEdit() || editingDraft()) {
+            <p class="hint">La valise sera générée par les Agent Skills de vos activités et par la base documentaire (RAG) de la destination.</p>
+          }
+        </div>
+      }
+
+      <div class="actions">
+        @if (step() > 0) { <button type="button" class="btn btn-ghost" (click)="previous()">← Précédent</button> }
+        <span class="spacer"></span>
+        @if (step() < 3) {
+          <button type="button" class="btn btn-primary" (click)="next()">Suivant →</button>
+        } @else if (isEdit() && !editingDraft()) {
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">Enregistrer les modifications</button>
+        } @else {
+          <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="submit(true)">Enregistrer en brouillon</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Génération…' : 'Générer ma valise magique ✨ →' }}</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <aside class="illustration">
+    <app-destination-cover [destination]="selectedDestination()" />
+    <div class="suitcase">🧳</div>
+  </aside>
+</div>
