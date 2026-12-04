@@ -1,0 +1,2388 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "PackWise API",
+        "description": "API REST de PackWise, assistant intelligent de pr\u00e9paration des bagages.\n\n**Authentification** : appelez `POST /api/auth/login` (compte de d\u00e9monstration `demo@packwise.fr` / `Demo1234!`), copiez le jeton puis cliquez sur **Authorize**.\n\nCodes d'erreur communs : 400 (donn\u00e9es invalides), 401 (non authentifi\u00e9), 403 (ressource d'un autre utilisateur), 404 (introuvable), 500 (erreur serveur).",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8080",
+            "description": "Generated server url"
+        }
+    ],
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "1. Authentification et profil",
+            "description": "Inscription, connexion, profil et pr\u00e9f\u00e9rences"
+        },
+        {
+            "name": "5. R\u00e9f\u00e9rentiel",
+            "description": "Donn\u00e9es de r\u00e9f\u00e9rence publiques (lecture seule) et \u00e9tat de l'API"
+        },
+        {
+            "name": "3. Objets de la valise",
+            "description": "CRUD des objets (PackingItem), pr\u00e9paration et objets manquants"
+        },
+        {
+            "name": "2. Voyages",
+            "description": "CRUD des voyages de l'utilisateur connect\u00e9, g\u00e9n\u00e9ration de la valise et conseils"
+        },
+        {
+            "name": "4. Serveur MCP",
+            "description": "Point d'entr\u00e9e JSON-RPC du serveur Model Context Protocol (outils : destinations, activit\u00e9s/Skills, cat\u00e9gories, RAG)"
+        }
+    ],
+    "paths": {
+        "/api/users/me": {
+            "put": {
+                "tags": [
+                    "1. Authentification et profil"
+                ],
+                "summary": "Modifier mon profil et mes pr\u00e9f\u00e9rences",
+                "description": "Met \u00e0 jour le nom, les types de voyage favoris, le bagage pr\u00e9f\u00e9r\u00e9 et la langue. Ces pr\u00e9f\u00e9rences pr\u00e9-remplissent l'assistant de cr\u00e9ation.",
+                "operationId": "updateProfile",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProfileRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profil mis \u00e0 jour",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Donn\u00e9es invalides",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/trips/{id}": {
+            "get": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "D\u00e9tail d'un voyage",
+                "description": "Voyage avec la synth\u00e8se de sa valise (progression, poids).",
+                "operationId": "get",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Identifiant du voyage",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Voyage trouv\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TripDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Voyage d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "Modifier un voyage",
+                "description": "Applique les m\u00eames validations que la cr\u00e9ation. La valise existante est conserv\u00e9e.",
+                "operationId": "update",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TripRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Voyage modifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TripDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Donn\u00e9es invalides",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Voyage d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "Supprimer un voyage",
+                "description": "Supprime le voyage et tous les objets de sa valise.",
+                "operationId": "delete",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Voyage supprim\u00e9"
+                    },
+                    "403": {
+                        "description": "Voyage d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/items/{id}": {
+            "get": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "D\u00e9tail d'un objet",
+                "operationId": "get_1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Identifiant de l'objet",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Objet trouv\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ItemDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Modifier un objet",
+                "description": "Modifie nom, cat\u00e9gorie, quantit\u00e9, poids, \u00e9tat. Refus\u00e9 si le poids maximum serait d\u00e9pass\u00e9.",
+                "operationId": "update_1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ItemRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Objet modifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ItemDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Donn\u00e9es invalides ou poids maximum d\u00e9pass\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Supprimer un objet",
+                "operationId": "delete_1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "Objet supprim\u00e9"
+                    }
+                }
+            }
+        },
+        "/mcp": {
+            "get": {
+                "tags": [
+                    "4. Serveur MCP"
+                ],
+                "summary": "Flux SSE (non propos\u00e9)",
+                "description": "Ce serveur sans \u00e9tat ne propose pas de flux serveur : 405.",
+                "operationId": "stream",
+                "responses": {
+                    "405": {
+                        "description": "M\u00e9thode non autoris\u00e9e"
+                    }
+                },
+                "security": []
+            },
+            "post": {
+                "tags": [
+                    "4. Serveur MCP"
+                ],
+                "summary": "Message JSON-RPC MCP",
+                "description": "Exemple : {\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}. M\u00e9thodes : initialize, ping, tools/list, tools/call.",
+                "operationId": "handle",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/JsonNode"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "R\u00e9ponse JSON-RPC",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Notification accept\u00e9e (pas de corps)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/trips": {
+            "get": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "Lister mes voyages",
+                "description": "Renvoie uniquement les voyages de l'utilisateur connect\u00e9, tri\u00e9s par date de d\u00e9part.",
+                "operationId": "list",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Filtre par statut",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "BROUILLON",
+                                "PLANIFIE",
+                                "EN_COURS",
+                                "TERMINE"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Recherche dans le titre, la destination ou la ville",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "japon"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Liste des voyages",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TripDto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "Cr\u00e9er un voyage",
+                "description": "Enregistre le voyage au statut \u00ab Planifi\u00e9 \u00bb et g\u00e9n\u00e8re sa valise (Skills + RAG). Avec draft=true, le voyage est un brouillon sans valise.",
+                "operationId": "create",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TripRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Voyage cr\u00e9\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TripDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Donn\u00e9es invalides (ex. date de fin avant la date de d\u00e9but, aucune activit\u00e9)",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Destination ou activit\u00e9 introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/trips/{tripId}/items": {
+            "get": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Lister les objets d'un voyage",
+                "description": "Objets tri\u00e9s par cat\u00e9gorie puis par nom.",
+                "operationId": "list_1",
+                "parameters": [
+                    {
+                        "name": "tripId",
+                        "in": "path",
+                        "description": "Identifiant du voyage",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        },
+                        "example": 1
+                    },
+                    {
+                        "name": "missing",
+                        "in": "query",
+                        "description": "true = uniquement les objets manquants",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Liste des objets",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ItemDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Ajouter un objet",
+                "description": "Ajoute un objet manuel. Refus\u00e9 si le poids maximum du bagage serait d\u00e9pass\u00e9.",
+                "operationId": "create_1",
+                "parameters": [
+                    {
+                        "name": "tripId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ItemRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Objet ajout\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ItemDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Donn\u00e9es invalides ou poids maximum d\u00e9pass\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/trips/{id}/generate": {
+            "post": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "(Re)g\u00e9n\u00e9rer la valise",
+                "description": "Recalcule les objets propos\u00e9s par les Skills et le RAG. Les objets ajout\u00e9s \u00e0 la main sont conserv\u00e9s et ne sont pas dupliqu\u00e9s.",
+                "operationId": "generate",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Valise g\u00e9n\u00e9r\u00e9e",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TripDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Voyage d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/items/{id}/alternatives/{alternativeId}": {
+            "post": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Choisir une alternative",
+                "description": "Remplace l'objet par l'alternative choisie (nom et poids) et le marque comme poss\u00e9d\u00e9.",
+                "operationId": "choose",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "alternativeId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Objet remplac\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ItemDto"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "L'alternative ne correspond pas \u00e0 cet objet",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/auth/register": {
+            "post": {
+                "tags": [
+                    "1. Authentification et profil"
+                ],
+                "summary": "Cr\u00e9er un compte",
+                "description": "Cr\u00e9e un compte voyageur et renvoie directement un jeton JWT.",
+                "operationId": "register",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Compte cr\u00e9\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Donn\u00e9es invalides ou mots de passe diff\u00e9rents",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Email d\u00e9j\u00e0 utilis\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/auth/login": {
+            "post": {
+                "tags": [
+                    "1. Authentification et profil"
+                ],
+                "summary": "Se connecter",
+                "description": "V\u00e9rifie l'email et le mot de passe, puis renvoie un jeton JWT valable 24 h.",
+                "operationId": "login",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Connexion r\u00e9ussie",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuthResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Champs manquants",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Email ou mot de passe incorrect",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/items/{id}/packed": {
+            "patch": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Cocher / d\u00e9cocher un objet",
+                "description": "Indique si l'objet est rang\u00e9 dans la valise.",
+                "operationId": "setPacked",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "value",
+                        "in": "query",
+                        "description": "true = rang\u00e9",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "example": true
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "\u00c9tat mis \u00e0 jour",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ItemDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/items/{id}/owned": {
+            "patch": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Signaler un objet manquant / poss\u00e9d\u00e9",
+                "description": "value=false correspond \u00e0 \u00ab Je ne l'ai pas \u00bb ; value=true annule.",
+                "operationId": "setOwned",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "value",
+                        "in": "query",
+                        "description": "false = manquant",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "example": false
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "\u00c9tat mis \u00e0 jour",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ItemDto"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/trips/{id}/advice": {
+            "get": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "Conseils de voyage (Skills + RAG)",
+                "description": "Renvoie les conseils des Skills activ\u00e9s, les passages documentaires r\u00e9cup\u00e9r\u00e9s (RAG) avec leur score, et une synth\u00e8se LLM si une cl\u00e9 est configur\u00e9e (sinon mode LOCAL).",
+                "operationId": "advice",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Conseils",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdviceDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Voyage d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/items/{id}/alternatives": {
+            "get": {
+                "tags": [
+                    "3. Objets de la valise"
+                ],
+                "summary": "Alternatives d'un objet",
+                "description": "Objets de remplacement class\u00e9s selon les activit\u00e9s du voyage, avec leurs qualit\u00e9s, la diff\u00e9rence de poids et une explication.",
+                "operationId": "alternatives",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Ressource d'un autre utilisateur",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Voyage ou objet introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Alternatives (liste vide si aucune)",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AlternativeDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/health": {
+            "get": {
+                "tags": [
+                    "5. R\u00e9f\u00e9rentiel"
+                ],
+                "summary": "\u00c9tat de l'API",
+                "description": "Permet de v\u00e9rifier que l'API r\u00e9pond.",
+                "operationId": "health",
+                "responses": {
+                    "200": {
+                        "description": "API op\u00e9rationnelle",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/destinations": {
+            "get": {
+                "tags": [
+                    "5. R\u00e9f\u00e9rentiel"
+                ],
+                "summary": "Lister les destinations",
+                "description": "Pays, villes et r\u00e9gions disponibles avec leurs normales climatiques mensuelles, type de prise et conseils.",
+                "operationId": "destinations",
+                "responses": {
+                    "200": {
+                        "description": "Liste des destinations",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/DestinationDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/destinations/{id}/photo": {
+            "get": {
+                "tags": [
+                    "5. R\u00e9f\u00e9rentiel"
+                ],
+                "summary": "Photo de couverture d'une destination",
+                "description": "Photo libre de droits trouv\u00e9e sur Wikimedia Commons (URL, auteur, licence, page source). Recherch\u00e9e une seule fois puis mise en cache en base. 204 si aucune photo n'est disponible (pas d'acc\u00e8s Internet par exemple) : l'interface affiche alors une illustration.",
+                "operationId": "photo",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Photo et cr\u00e9dits",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PhotoDto"
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "Aucune photo disponible",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PhotoDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Destination introuvable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PhotoDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/dashboard": {
+            "get": {
+                "tags": [
+                    "2. Voyages"
+                ],
+                "summary": "Tableau de bord",
+                "description": "Nombre de voyages, valises pr\u00eates, progression moyenne, objets manquants et prochains voyages.",
+                "operationId": "dashboard",
+                "responses": {
+                    "200": {
+                        "description": "Statistiques",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DashboardDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Non authentifi\u00e9",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/categories": {
+            "get": {
+                "tags": [
+                    "5. R\u00e9f\u00e9rentiel"
+                ],
+                "summary": "Lister les cat\u00e9gories d'objets",
+                "description": "Cat\u00e9gories tri\u00e9es dans l'ordre d'affichage de la valise.",
+                "operationId": "categories",
+                "responses": {
+                    "200": {
+                        "description": "Liste des cat\u00e9gories",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoryDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/api/auth/me": {
+            "get": {
+                "tags": [
+                    "1. Authentification et profil"
+                ],
+                "summary": "Profil de l'utilisateur connect\u00e9",
+                "description": "Renvoie le profil associ\u00e9 au jeton envoy\u00e9.",
+                "operationId": "me",
+                "responses": {
+                    "200": {
+                        "description": "Profil",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Jeton absent ou invalide",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/activities": {
+            "get": {
+                "tags": [
+                    "5. R\u00e9f\u00e9rentiel"
+                ],
+                "summary": "Lister les activit\u00e9s",
+                "description": "Activit\u00e9s s\u00e9lectionnables dans l'assistant (chacune reli\u00e9e \u00e0 un Agent Skill).",
+                "operationId": "activities",
+                "responses": {
+                    "200": {
+                        "description": "Liste des activit\u00e9s",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ActivityDto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ProfileRequest": {
+                "type": "object",
+                "description": "Mise \u00e0 jour du profil et des pr\u00e9f\u00e9rences",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
+                    },
+                    "preferredTripTypes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "AVENTURE",
+                                "CULTURE",
+                                "DETENTE",
+                                "DECOUVERTE",
+                                "FAMILLE",
+                                "AFFAIRES"
+                            ]
+                        }
+                    },
+                    "luggageType": {
+                        "type": "string",
+                        "enum": [
+                            "CABINE",
+                            "SOUTE"
+                        ]
+                    },
+                    "language": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "fr|en"
+                    }
+                },
+                "required": [
+                    "language",
+                    "luggageType",
+                    "name",
+                    "preferredTripTypes"
+                ]
+            },
+            "ApiError": {
+                "type": "object",
+                "description": "Erreur renvoy\u00e9e par l'API",
+                "properties": {
+                    "status": {
+                        "type": "integer",
+                        "format": "int32",
+                        "example": 400
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Donn\u00e9es invalides"
+                    },
+                    "fieldErrors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "description": "Erreurs par champ (validation)"
+                    },
+                    "timestamp": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "UserDto": {
+                "type": "object",
+                "description": "Profil et pr\u00e9f\u00e9rences d'un voyageur",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "preferredTripTypes": {
+                        "type": "array",
+                        "description": "Types de voyage favoris",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "AVENTURE",
+                                "CULTURE",
+                                "DETENTE",
+                                "DECOUVERTE",
+                                "FAMILLE",
+                                "AFFAIRES"
+                            ]
+                        }
+                    },
+                    "luggageType": {
+                        "type": "string",
+                        "enum": [
+                            "CABINE",
+                            "SOUTE"
+                        ]
+                    },
+                    "language": {
+                        "type": "string",
+                        "example": "fr"
+                    }
+                }
+            },
+            "TripRequest": {
+                "type": "object",
+                "description": "Cr\u00e9ation / modification d'un voyage",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "Titre ; g\u00e9n\u00e9r\u00e9 automatiquement s'il est vide",
+                        "example": "Japon \u2013 Mars 2027",
+                        "maxLength": 120,
+                        "minLength": 0
+                    },
+                    "destinationId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Identifiant de la destination",
+                        "example": 1
+                    },
+                    "city": {
+                        "type": "string",
+                        "example": "Kyoto",
+                        "maxLength": 80,
+                        "minLength": 0
+                    },
+                    "startDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2027-03-10"
+                    },
+                    "endDate": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2027-03-19"
+                    },
+                    "tripTypes": {
+                        "type": "array",
+                        "description": "Types de voyage (un ou plusieurs)",
+                        "example": [
+                            "AVENTURE",
+                            "CULTURE"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "AVENTURE",
+                                "CULTURE",
+                                "DETENTE",
+                                "DECOUVERTE",
+                                "FAMILLE",
+                                "AFFAIRES"
+                            ]
+                        },
+                        "minItems": 1
+                    },
+                    "luggageType": {
+                        "type": "string",
+                        "enum": [
+                            "CABINE",
+                            "SOUTE"
+                        ]
+                    },
+                    "maxWeightKg": {
+                        "type": "number",
+                        "description": "Poids maximum (kg) ; 10 en cabine, 23 en soute par d\u00e9faut",
+                        "example": 10,
+                        "maximum": 50.0,
+                        "minimum": 1.0
+                    },
+                    "activityIds": {
+                        "type": "array",
+                        "description": "Identifiants des activit\u00e9s (au moins une)",
+                        "example": [
+                            1,
+                            5
+                        ],
+                        "items": {
+                            "type": "integer",
+                            "format": "int64"
+                        },
+                        "minItems": 1
+                    },
+                    "draft": {
+                        "type": "boolean",
+                        "description": "true = enregistrer en brouillon, sans g\u00e9n\u00e9rer la valise",
+                        "example": false
+                    },
+                    "notes": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "activityIds",
+                    "destinationId",
+                    "endDate",
+                    "luggageType",
+                    "startDate",
+                    "tripTypes"
+                ]
+            },
+            "ActivityDto": {
+                "type": "object",
+                "description": "Activit\u00e9",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "icon": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ClimateDto": {
+                "type": "object",
+                "description": "Climat attendu pendant le voyage",
+                "properties": {
+                    "avgHigh": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Moyenne des maximales (\u00b0C)"
+                    },
+                    "avgLow": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Moyenne des minimales (\u00b0C)"
+                    },
+                    "minLow": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Minimale la plus basse (\u00b0C)"
+                    },
+                    "rainyDays": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Jours de pluie attendus"
+                    },
+                    "conditions": {
+                        "type": "array",
+                        "description": "Conditions utilis\u00e9es par les Skills : chaud, doux, froid, nuits_fraiches, gel, pluie, neige",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "summary": {
+                        "type": "string",
+                        "description": "R\u00e9sum\u00e9 lisible"
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "Origine des donn\u00e9es"
+                    }
+                }
+            },
+            "DestinationDto": {
+                "type": "object",
+                "description": "Destination : pays, ville ou r\u00e9gion, avec ses normales climatiques mensuelles",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "country": {
+                        "type": "string"
+                    },
+                    "countryCode": {
+                        "type": "string"
+                    },
+                    "region": {
+                        "type": "string"
+                    },
+                    "flag": {
+                        "type": "string"
+                    },
+                    "hemisphere": {
+                        "type": "string"
+                    },
+                    "plugType": {
+                        "type": "string"
+                    },
+                    "climateHigh": {
+                        "type": "array",
+                        "description": "Temp\u00e9ratures maximales moyennes, janvier \u00e0 d\u00e9cembre (\u00b0C)",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "climateLow": {
+                        "type": "array",
+                        "description": "Temp\u00e9ratures minimales moyennes, janvier \u00e0 d\u00e9cembre (\u00b0C)",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "climateRainDays": {
+                        "type": "array",
+                        "description": "Jours de pluie par mois, janvier \u00e0 d\u00e9cembre",
+                        "items": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    },
+                    "tips": {
+                        "type": "string"
+                    },
+                    "imageTheme": {
+                        "type": "string"
+                    }
+                }
+            },
+            "TripDto": {
+                "type": "object",
+                "description": "Voyage avec la synth\u00e8se de sa valise",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "destination": {
+                        "$ref": "#/components/schemas/DestinationDto"
+                    },
+                    "city": {
+                        "type": "string"
+                    },
+                    "startDate": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "endDate": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "durationDays": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Dur\u00e9e en jours (bornes incluses)"
+                    },
+                    "tripTypes": {
+                        "type": "array",
+                        "description": "Types de voyage choisis",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "AVENTURE",
+                                "CULTURE",
+                                "DETENTE",
+                                "DECOUVERTE",
+                                "FAMILLE",
+                                "AFFAIRES"
+                            ]
+                        }
+                    },
+                    "luggageType": {
+                        "type": "string",
+                        "enum": [
+                            "CABINE",
+                            "SOUTE"
+                        ]
+                    },
+                    "maxWeightKg": {
+                        "type": "number"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Statut calcul\u00e9 : BROUILLON, PLANIFIE, EN_COURS, TERMINE",
+                        "enum": [
+                            "BROUILLON",
+                            "PLANIFIE",
+                            "EN_COURS",
+                            "TERMINE"
+                        ]
+                    },
+                    "season": {
+                        "type": "string",
+                        "description": "Saison d\u00e9duite du mois de d\u00e9part et de l'h\u00e9misph\u00e8re",
+                        "enum": [
+                            "HIVER",
+                            "PRINTEMPS",
+                            "ETE",
+                            "AUTOMNE"
+                        ]
+                    },
+                    "averageTemperature": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Temp\u00e9rature moyenne attendue pendant le voyage (\u00b0C)"
+                    },
+                    "climate": {
+                        "$ref": "#/components/schemas/ClimateDto",
+                        "description": "Climat attendu pendant les dates du voyage et sa source"
+                    },
+                    "activities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActivityDto"
+                        }
+                    },
+                    "notes": {
+                        "type": "string"
+                    },
+                    "itemCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Nombre total d'objets"
+                    },
+                    "packedCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Nombre d'objets rang\u00e9s"
+                    },
+                    "missingCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Nombre d'objets manquants (non poss\u00e9d\u00e9s)"
+                    },
+                    "progress": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Pourcentage de pr\u00e9paration (0-100)"
+                    },
+                    "totalWeightGrams": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Poids total estim\u00e9 en grammes"
+                    }
+                }
+            },
+            "ItemRequest": {
+                "type": "object",
+                "description": "Cr\u00e9ation / modification d'un objet de la valise",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Adaptateur universel",
+                        "maxLength": 100,
+                        "minLength": 0
+                    },
+                    "categoryId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 5
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "format": "int32",
+                        "example": 1,
+                        "maximum": 99
+                    },
+                    "weightGrams": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Poids unitaire en grammes",
+                        "example": 120,
+                        "maximum": 30000
+                    },
+                    "packed": {
+                        "type": "boolean",
+                        "description": "D\u00e9j\u00e0 rang\u00e9 ?",
+                        "example": false
+                    },
+                    "owned": {
+                        "type": "boolean",
+                        "description": "Poss\u00e9d\u00e9 ? (false = objet manquant)",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "categoryId",
+                    "name",
+                    "quantity",
+                    "weightGrams"
+                ]
+            },
+            "CategoryDto": {
+                "type": "object",
+                "description": "Cat\u00e9gorie d'objets",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "icon": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ItemDto": {
+                "type": "object",
+                "description": "Objet de la valise",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "tripId": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "$ref": "#/components/schemas/CategoryDto"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "weightGrams": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Poids unitaire (g)"
+                    },
+                    "packed": {
+                        "type": "boolean"
+                    },
+                    "owned": {
+                        "type": "boolean"
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "Origine : MANUAL, BASE, SKILL ou RAG",
+                        "enum": [
+                            "MANUAL",
+                            "BASE",
+                            "SKILL",
+                            "RAG"
+                        ]
+                    },
+                    "sourceDetail": {
+                        "type": "string",
+                        "description": "D\u00e9tail de l'origine (nom du skill ou du document)"
+                    },
+                    "replacedFrom": {
+                        "type": "string",
+                        "description": "Objet d'origine remplac\u00e9 par une alternative"
+                    },
+                    "hasAlternatives": {
+                        "type": "boolean",
+                        "description": "Des alternatives existent pour cet objet"
+                    }
+                }
+            },
+            "JsonNode": {},
+            "RegisterRequest": {
+                "type": "object",
+                "description": "Inscription d'un nouveau voyageur",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Jihane D.",
+                        "maxLength": 100,
+                        "minLength": 0
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "jihane@exemple.com",
+                        "minLength": 1
+                    },
+                    "password": {
+                        "type": "string",
+                        "example": "MotDePasse1",
+                        "maxLength": 2147483647,
+                        "minLength": 8
+                    },
+                    "confirmPassword": {
+                        "type": "string",
+                        "example": "MotDePasse1",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "confirmPassword",
+                    "email",
+                    "name",
+                    "password"
+                ]
+            },
+            "AuthResponse": {
+                "type": "object",
+                "description": "R\u00e9ponse d'authentification : jeton JWT + profil",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "description": "Jeton JWT \u00e0 envoyer dans l'en-t\u00eate Authorization: Bearer ..."
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/UserDto"
+                    }
+                }
+            },
+            "LoginRequest": {
+                "type": "object",
+                "description": "Connexion",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "demo@packwise.fr",
+                        "minLength": 1
+                    },
+                    "password": {
+                        "type": "string",
+                        "example": "Demo1234!",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
+            },
+            "AdviceDto": {
+                "type": "object",
+                "description": "Conseils de voyage construits avec les Skills et le RAG",
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "description": "LOCAL = extraits documentaires sans IA g\u00e9n\u00e9rative ; LLM = synth\u00e8se r\u00e9dig\u00e9e par un mod\u00e8le de langage"
+                    },
+                    "summary": {
+                        "type": "string",
+                        "description": "Synth\u00e8se r\u00e9dig\u00e9e par le LLM (null en mode LOCAL)"
+                    },
+                    "tips": {
+                        "type": "array",
+                        "description": "Conseils issus des Skills activ\u00e9s et de la destination",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "skills": {
+                        "type": "array",
+                        "description": "Skills activ\u00e9s pour ce voyage",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "sources": {
+                        "type": "array",
+                        "description": "Passages r\u00e9cup\u00e9r\u00e9s dans la base documentaire (RAG)",
+                        "items": {
+                            "$ref": "#/components/schemas/Source"
+                        }
+                    },
+                    "notice": {
+                        "type": "string",
+                        "description": "Message d'information (ex. erreur LLM et repli local)"
+                    }
+                }
+            },
+            "Source": {
+                "type": "object",
+                "properties": {
+                    "document": {
+                        "type": "string"
+                    },
+                    "section": {
+                        "type": "string"
+                    },
+                    "excerpt": {
+                        "type": "string"
+                    },
+                    "score": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                }
+            },
+            "AlternativeDto": {
+                "type": "object",
+                "description": "Alternative propos\u00e9e pour un objet manquant",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "qualities": {
+                        "type": "array",
+                        "description": "Qualit\u00e9s, ex. [L\u00e9g\u00e8re, Pratique]",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "drawback": {
+                        "type": "string",
+                        "description": "Ce que l'on perd par rapport \u00e0 l'objet d'origine"
+                    },
+                    "weightGrams": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "weightDifference": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Diff\u00e9rence de poids avec l'objet d'origine (g), n\u00e9gatif = plus l\u00e9ger"
+                    },
+                    "icon": {
+                        "type": "string"
+                    },
+                    "score": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Score de pertinence : nombre d'activit\u00e9s du voyage pour lesquelles l'alternative convient"
+                    },
+                    "explanation": {
+                        "type": "string",
+                        "description": "Explication g\u00e9n\u00e9r\u00e9e \u00e0 partir des r\u00e8gles (activit\u00e9s, poids)"
+                    }
+                }
+            },
+            "PhotoDto": {
+                "type": "object",
+                "description": "Photo de couverture d'une destination (Wikimedia Commons) et ses cr\u00e9dits",
+                "properties": {
+                    "url": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "license": {
+                        "type": "string"
+                    },
+                    "sourcePage": {
+                        "type": "string"
+                    }
+                }
+            },
+            "DashboardDto": {
+                "type": "object",
+                "description": "Statistiques du tableau de bord",
+                "properties": {
+                    "tripCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Nombre total de voyages"
+                    },
+                    "readyCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Valises pr\u00eates (100 %)"
+                    },
+                    "averageProgress": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Progression moyenne des valises non termin\u00e9es (%)"
+                    },
+                    "missingCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Objets manquants sur les voyages \u00e0 venir"
+                    },
+                    "upcoming": {
+                        "type": "array",
+                        "description": "Prochains voyages (planifi\u00e9s, en cours ou brouillons)",
+                        "items": {
+                            "$ref": "#/components/schemas/TripDto"
+                        }
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    }
+}
